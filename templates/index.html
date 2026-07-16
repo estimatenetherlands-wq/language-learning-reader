@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Learning Reader - Учим английские слова</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.7;
+            background: #f8f9fa;
+            min-height: 100vh;
+        }
+        .container { background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; }
+        header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
+        header h1 { font-size: 1.8rem; font-weight: 600; }
+        header p { opacity: 0.9; margin-top: 8px; }
+        main { padding: 30px; }
+        .upload-zone {
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 60px 30px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: #fafafa;
+        }
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+        .upload-zone svg { width: 48px; height: 48px; color: #999; margin-bottom: 16px; }
+        .upload-zone h2 { color: #333; font-size: 1.3rem; margin-bottom: 8px; }
+        .upload-zone p { color: #666; font-size: 0.95rem; }
+        .formats { display: flex; justify-content: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+        .format-tag { background: #eef; color: #667eea; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+        .reader { display: none; }
+        .reader.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .book-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #eee; }
+        .book-title { font-size: 1.2rem; color: #333; font-weight: 600; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-1px); }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .text-content {
+            font-size: 1.05rem;
+            line-height: 1.9;
+            color: #2c3e50;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .text-content p { margin-bottom: 16px; }
+        .word { 
+            position: relative; 
+            cursor: pointer; 
+            transition: all 0.15s;
+            border-radius: 3px;
+        }
+        .word:hover { background: #fff3cd; color: #856404; }
+        .word:active { background: #ffeaa7; }
+        .popup {
+            position: fixed;
+            background: white;
+            padding: 14px 18px;
+            border-radius: 10px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            z-index: 1000;
+            max-width: 320px;
+            border: 1px solid #eee;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            display: none;
+        }
+        .popup::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 20px;
+            border-width: 8px;
+            border-style: solid;
+            border-color: transparent transparent white transparent;
+        }
+        .popup strong { color: #667eea; display: block; margin-bottom: 6px; }
+        .loading { display: inline-block; width: 16px; height: 16px; border: 2px solid #667eea; border-radius: 50%; border-top-color: transparent; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #333;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 1001;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+        @media (max-width: 600px) {
+            body { padding: 12px; }
+            header { padding: 20px; }
+            header h1 { font-size: 1.4rem; }
+            main { padding: 20px; }
+            .upload-zone { padding: 40px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Language Learning Reader</h1>
+            <p>Загрузите книгу и учите слова по клику</p>
+        </header>
+        
+        <main>
+            <!-- Upload Screen -->
+            <section id="uploadScreen" class="upload-screen">
+                <div class="upload-zone" id="uploadZone">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <h2>Перетащите файл сюда или кликните</h2>
+                    <p>Поддерживаются книги до 16 МБ</p>
+                    <div class="formats">
+                        <span class="format-tag">PDF</span>
+                        <span class="format-tag">EPUB</span>
+                        <span class="format-tag">DOCX</span>
+                        <span class="format-tag">TXT</span>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf,.epub,.docx,.txt" style="display: none;">
+                </div>
+            </section>
+
+            <!-- Reader Screen -->
+            <section id="readerScreen" class="reader">
+                <div class="book-header">
+                    <h2 class="book-title" id="bookTitle">Книга</h2>
+                    <div>
+                        <button class="btn btn-secondary" id="backBtn">← Другая книга</button>
+                    </div>
+                </div>
+                <div class="text-content" id="textContent"></div>
+            </section>
+        </main>
+    </div>
+
+    <div class="popup" id="popup"></div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const uploadScreen = document.getElementById('uploadScreen');
+        const readerScreen = document.getElementById('readerScreen');
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const textContent = document.getElementById('textContent');
+        const bookTitle = document.getElementById('bookTitle');
+        const backBtn = document.getElementById('backBtn');
+        const popup = document.getElementById('popup');
+        const toast = document.getElementById('toast');
+
+        let currentBookText = '';
+        let currentBookName = '';
+
+        // Upload zone interactions
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('drag-over');
+        });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        async function handleFile(file) {
+            const validExt = ['.pdf', '.epub', '.docx', '.txt'];
+            if (!validExt.some(ext => file.name.toLowerCase().endsWith(ext))) {
+                showToast('Неподдерживаемый формат файла', 'error');
+                return;
+            }
+            if (file.size > 16 * 1024 * 1024) {
+                showToast('Файл слишком большой (макс. 16 МБ)', 'error');
+                return;
+            }
+
+            uploadZone.innerHTML = `
+                <div class="loading"></div>
+                <h2>Обработка файла...</h2>
+                <p>Это может занять несколько секунд</p>
+            `;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (!response.ok) throw new Error(data.error || 'Ошибка загрузки');
+                
+                currentBookText = data.text;
+                currentBookName = data.filename;
+                showReader();
+                showToast('Книга загружена успешно!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(err.message, 'error');
+                resetUploadZone();
+            }
+        }
+
+        function showReader() {
+            bookTitle.textContent = currentBookName;
+            textContent.innerHTML = processText(currentBookText);
+            uploadScreen.style.display = 'none';
+            readerScreen.classList.add('active');
+        }
+
+        function processText(text) {
+            return text.split('\n').map(para => {
+                if (!para.trim()) return '<p><br></p>';
+                return '<p>' + para.replace(/\b([a-zA-Z]{3,})\b/g, '<span class="word">$1</span>') + '</p>';
+            }).join('');
+        }
+
+        // Word click handling
+        textContent.addEventListener('click', async (e) => {
+            const wordEl = e.target.closest('.word');
+            if (!wordEl) return;
+            
+            const word = wordEl.textContent.trim();
+            const rect = wordEl.getBoundingClientRect();
+            
+            // Show loading
+            popup.innerHTML = `<div class="loading" style="margin:auto"></div>`;
+            popup.style.display = 'block';
+            popup.style.left = rect.left + window.scrollX + 'px';
+            popup.style.top = rect.top + window.scrollY - 60 + 'px';
+            
+            try {
+                const response = await fetch(`/api/translate?word=${encodeURIComponent(word)}`);
+                const data = await response.json();
+                
+                popup.innerHTML = `
+                    <strong>${data.word}</strong>
+                    ${data.translation}
+                `;
+                
+                // Reposition
+                popup.style.left = rect.left + window.scrollX + 'px';
+                popup.style.top = rect.top + window.scrollY - popup.offsetHeight - 10 + 'px';
+                
+                // Auto-hide after 5 seconds
+                setTimeout(() => popup.style.display = 'none', 5000);
+            } catch (err) {
+                console.error(err);
+                popup.innerHTML = `<strong>${word}</strong><br>Ошибка перевода`;
+            }
+        });
+
+        // Hide popup on click outside
+        document.addEventListener('click', (e) => {
+            if (!popup.contains(e.target) && !e.target.closest('.word')) {
+                popup.style.display = 'none';
+            }
+        });
+
+        // Back button
+        backBtn.addEventListener('click', () => {
+            readerScreen.classList.remove('active');
+            uploadScreen.style.display = 'block';
+            resetUploadZone();
+            currentBookText = '';
+            currentBookName = '';
+        });
+
+        function resetUploadZone() {
+            uploadZone.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <h2>Перетащите файл сюда или кликните</h2>
+                <p>Поддерживаются книги до 16 МБ</p>
+                <div class="formats">
+                    <span class="format-tag">PDF</span>
+                    <span class="format-tag">EPUB</span>
+                    <span class="format-tag">DOCX</span>
+                    <span class="format-tag">TXT</span>
+                </div>
+            `;
+        }
+
+        function showToast(message, type = '') {
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
